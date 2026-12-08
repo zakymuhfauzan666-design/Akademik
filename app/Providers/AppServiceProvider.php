@@ -35,5 +35,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Cek NIM: dibatasi supaya daftar NIM dan nama tidak mudah disedot lewat skrip
         RateLimiter::for('cek-nim', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
     }
 }
