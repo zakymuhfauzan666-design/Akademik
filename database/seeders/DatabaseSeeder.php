@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             MataKuliahSeeder::class,
             NilaiSeeder::class,
             UkmSeeder::class,
+            UserSeeder::class
         ]);
     }
 }

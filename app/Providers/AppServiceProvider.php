@@ -36,6 +36,13 @@ class AppServiceProvider extends ServiceProvider
         // Cek NIM: dibatasi supaya daftar NIM dan nama tidak mudah disedot lewat skrip
         RateLimiter::for('cek-nim', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
-        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
+        // API: user yang login dihitung per user (60/menit), tamu per alamat IP (30/menit). Lewat batas: 429
+        RateLimiter::for('api', fn (Request $request) => $request->user()
+            ? Limit::perMinute(60)->by('user:' . $request->user()->id)
+            : Limit::perMinute(30)->by('ip:' . $request->ip()));
+
+        // Login: 5 percobaan per menit untuk pasangan email + IP, supaya password tidak bisa ditebak beruntun
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)
+            ->by(strtolower((string) $request->input('email')) . '|' . $request->ip()));
     }
 }

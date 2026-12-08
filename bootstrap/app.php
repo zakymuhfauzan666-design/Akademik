@@ -6,6 +6,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Illuminate\Auth\AuthenticationException;
 
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -16,8 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+    // Tamu (belum login) di route API tidak diarahkan ke halaman login (route 'login' tidak ada di project ini);
+    // null = jangan redirect, sehingga AuthenticationException dijawab 401 JSON di bawah
+    $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : route('login'));
     })
+
     ->withExceptions(function (Exceptions $exceptions): void {
     // Route /api/* selalu dijawab JSON, walaupun klien lupa header Accept
     $exceptions->shouldRenderJsonWhen(fn (Request $request) =>
@@ -34,6 +38,13 @@ return Application::configure(basePath: dirname(__DIR__))
     if ($request->is('api/*')) {
         return response()->json(['message' => 'Terlalu banyak permintaan. Coba lagi beberapa saat lagi.'], 429, $e->getHeaders());
     }
+    });
+
+    // Token tidak ada, salah, sudah dicabut, atau kedaluwarsa: 401 dengan message berbahasa Indonesia
+    $exceptions->render(function (AuthenticationException $e, Request $request) {
+        if ($request->is('api/*')) {
+            return response()->json(['message' => 'Belum login atau token tidak berlaku.'], 401);
+        }
     });
 
     })->create();
